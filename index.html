@@ -310,7 +310,7 @@ async function dedupePhotos(all){
    if(fp&&k.fp){
     let best=999;
     for(const a of fp.bits)for(const b of k.fp.bits){let diff=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])diff++;best=Math.min(best,diff);}
-    if(best<=36){dup=k;break;}
+    if(best<=55){dup=k;break;}
    }
   }
   if(dup){
@@ -335,7 +335,7 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
  const W=1080,cols=ready.length<=2?1:ready.length<=6?2:3;
  const rows=Math.ceil(ready.length/cols);
  const cellW=(W-120-(cols-1)*24)/cols;let cellH=cellW*0.72;
- cellH=ready.length<=2?cellW*0.78:ready.length<=4?cellW*0.85:cellW*0.72;const H=520+rows*(cellH+64)+170;
+ cellH=ready.length<=2?cellW*0.78:ready.length<=4?cellW*0.85:cellW*0.72;const H=520+rows*(cellH+28)+170;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const c=cv.getContext("2d");
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#14532d");g.addColorStop(.55,"#1e7a4f");g.addColorStop(1,"#0b3d24");
@@ -359,15 +359,13 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
   const img=new Image();
   img.onload=()=>{
    const col=i%cols,row=Math.floor(i/cols);
-   const x=60+col*(cellW+24),y=440+row*(cellH+64);
+   const x=60+col*(cellW+24),y=440+row*(cellH+28);
    c.save();
    c.beginPath();c.roundRect(x,y,cellW,cellH,24);c.clip();
    const s=Math.min(cellW/img.width,cellH/img.height);
    c.drawImage(img,x+(cellW-img.width*s)/2,y+(cellH-img.height*s)/2,img.width*s,img.height*s);
    c.restore();
    c.strokeStyle="#ffffff";c.lineWidth=7;c.beginPath();c.roundRect(x,y,cellW,cellH,24);c.stroke();
-   c.fillStyle="#ffffff";c.font="700 25px Arial";
-   c.fillText(o.caption||(o.x.nama+" · Kelas "+o.x.kelas),x+cellW/2,y+cellH+38,cellW);
    if(++loaded===ready.length){
     c.fillStyle="#fde68a";c.font="italic 800 40px Arial";c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=8;
     c.fillText("“Generasi Berakhlak dan Juara”",W/2,H-70);
