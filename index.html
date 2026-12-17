@@ -48,6 +48,10 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 .status-isi.belum{display:block;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
 .status-isi .besar{font-size:18px;font-weight:900}
 #btnGantiFoto{width:100%;margin-top:10px;padding:11px;border:1px solid #d1d5db;border-radius:12px;background:#fff;font-weight:800;cursor:pointer;color:#374151}
+.hint-foto{margin:4px 0 10px;color:#374151;font-size:15px;font-weight:700}
+.btn-foto{flex:1;padding:16px 8px!important;font-size:17px!important;line-height:1.35}
+.btn-foto small{display:block;font-size:12.5px;font-weight:600;opacity:.75;margin-top:2px}
+.drop{border:2px solid #22c55e!important;background:#f0fdf4;color:#14532d!important;font-weight:700;cursor:default!important}
 @media print{body{background:#fff}.tabs,.toolbar,.subtabs,.note,header p{display:none}header h1{color:#111827}.card{box-shadow:none}}
 </style></head><body><div class="wrap" style="position:relative;z-index:1">
 <header><div style="font-size:44px;line-height:1">🕌</div><h1>🌙 Galeri Pejuang Subuh</h1><p>UPT SDN 233 Ussu</p><p style="font-weight:700;color:#fde68a">Bangun Pagi, Shalat Subuh, Raih Keberkahan dan Prestasi</p>
@@ -61,11 +65,12 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <label>NAMA ANAK</label><select id="fNama" onchange="cekStatusIsi()"></select>
 <div class="status-isi" id="statusIsi"></div>
 <label>FOTO DOKUMENTASI</label>
-<div class="drop" id="drop">📷<br>Ambil foto langsung atau pilih dari galeri</div>
-<div style="display:flex;gap:10px;margin-top:10px">
-<button type="button" class="primary" style="margin-top:0" onclick="startKamera()">📸 Foto Langsung</button>
-<button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="document.getElementById('fFoto').click()">🖼️ Upload Foto</button>
+<p class="hint-foto">👇 Tekan salah satu tombol besar ini:</p>
+<div style="display:flex;gap:10px">
+<button type="button" class="primary btn-foto" style="margin-top:0" onclick="startKamera()">📸 Foto Langsung<small>pakai kamera sekarang</small></button>
+<button type="button" class="primary btn-foto" style="margin-top:0;background:#e5e7eb" onclick="document.getElementById('fFoto').click()">🖼️ Upload Foto<small>dari galeri HP</small></button>
 </div>
+<div class="drop hidden" id="drop" style="margin-top:12px"></div>
 <input type="file" id="fKamera" accept="image/*" capture="environment" class="hidden">
 <div id="kameraBox" class="hidden" style="margin-top:12px;text-align:center">
 <video id="kameraVideo" autoplay playsinline style="width:100%;max-height:420px;border-radius:12px;background:#000"></video>
@@ -277,7 +282,7 @@ function jepretFoto(){
  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
  cv.getContext("2d").drawImage(v,0,0,w,h);
  photoData=kompresFoto(cv);
- $("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi">`;
+ $("drop").classList.remove("hidden");$("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi"><div style="margin-top:8px">✅ Foto siap dikirim. Kalau salah, tekan tombol di atas untuk ganti.</div>`;
  stopKamera();
 }
 function handleFoto(e){
@@ -289,7 +294,7 @@ function handleFoto(e){
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;
   cv.getContext("2d").drawImage(img,0,0,w,h);
   photoData=kompresFoto(cv);
-  $("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi">`;
+  $("drop").classList.remove("hidden");$("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi"><div style="margin-top:8px">✅ Foto siap dikirim. Kalau salah, tekan tombol di atas untuk ganti.</div>`;
   URL.revokeObjectURL(url);
  };
  img.src=url;
@@ -353,7 +358,7 @@ function savePhoto(){
  google.script.run.withSuccessHandler(r=>{
    btn.disabled=false;btn.textContent="Simpan Foto";
    msg.className="msg ok";msg.textContent="✅ Foto "+nama+" tanggal "+tgl+" berhasil terkirim. Terima kasih sudah mengisi absen hari ini.";
-   photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="📷<br>Ambil foto langsung atau pilih dari galeri";
+   photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="";$("drop").classList.add("hidden");
    STATUS_CACHE[tgl+"|"+kelas+"|"+nama]={sudah:true,waktu:jamWita().slice(0,5)};
    tampilStatus(true,jamWita().slice(0,5));
    tampilPopupSukses(nama,tgl);
