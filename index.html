@@ -79,7 +79,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="stopKamera()">Batal</button>
 </div></div>
 <input type="file" id="fFoto" accept="image/*" class="hidden">
-<button class="primary" id="btnSimpan" onclick="savePhoto()">Simpan Foto</button>
+<button class="primary" id="btnSimpan" onclick="savePhoto()">Kirim Foto</button>
 <button type="button" id="btnGantiFoto" class="hidden" onclick="aktifGantiFoto()">Foto salah? Saya mau ganti foto</button>
 <div class="msg" id="msgOrtu"></div>
 </section>
@@ -310,7 +310,7 @@ function labelTanggal(tgl){return tgl===today()?"hari ini":"tanggal "+tgl}
 function tampilStatus(sudah,waktu){
  SUDAH_ISI=!!sudah;GANTI_FOTO=false;
  const box=$("statusIsi"),btn=$("btnSimpan"),ganti=$("btnGantiFoto"),tgl=$("fTanggal").value,nama=$("fNama").value;
- if(!nama){box.className="status-isi";box.innerHTML="";ganti.classList.add("hidden");btn.disabled=false;btn.textContent="Simpan Foto";return}
+ if(!nama){box.className="status-isi";box.innerHTML="";ganti.classList.add("hidden");btn.disabled=false;btn.textContent="Kirim Foto";return}
  if(sudah){
   box.className="status-isi sudah";
   box.innerHTML="<span class='besar'>✅ SUDAH MENGISI "+labelTanggal(tgl).toUpperCase()+"</span><br><b>"+nama+"</b> sudah terkirim"+(waktu?" jam <b>"+waktu+" WITA</b>":"")+". Foto sudah tersimpan, <b>tidak perlu kirim lagi</b>. 🌙";
@@ -318,8 +318,8 @@ function tampilStatus(sudah,waktu){
   ganti.classList.remove("hidden");
  }else{
   box.className="status-isi belum";
-  box.innerHTML="ℹ️ <b>"+nama+"</b> belum mengisi "+labelTanggal(tgl)+". Silakan ambil/pilih foto lalu tekan Simpan Foto.";
-  btn.disabled=false;btn.textContent="Simpan Foto";
+  box.innerHTML="ℹ️ <b>"+nama+"</b> belum mengisi "+labelTanggal(tgl)+". Silakan ambil/pilih foto lalu tekan Kirim Foto.";
+  btn.disabled=false;btn.textContent="Kirim Foto";
   ganti.classList.add("hidden");
  }
 }
@@ -356,13 +356,13 @@ function savePhoto(){
  btn.disabled=true;btn.textContent="⏳ Mengirim foto...";
  msg.className="msg ok";msg.textContent="Mengirim foto "+nama+"... jangan tutup halaman ini ya.";
  google.script.run.withSuccessHandler(r=>{
-   btn.disabled=false;btn.textContent="Simpan Foto";
+   btn.disabled=false;btn.textContent="Kirim Foto";
    msg.className="msg ok";msg.textContent="✅ Foto "+nama+" tanggal "+tgl+" berhasil terkirim. Terima kasih sudah mengisi absen hari ini.";
    photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="";$("drop").classList.add("hidden");
    STATUS_CACHE[tgl+"|"+kelas+"|"+nama]={sudah:true,waktu:jamWita().slice(0,5)};
    tampilStatus(true,jamWita().slice(0,5));
    tampilPopupSukses(nama,tgl);
- }).withFailureHandler(e=>{btn.disabled=false;btn.textContent="Simpan Foto";err("Gagal menyimpan: "+e.message+" — foto belum terkirim, silakan coba lagi.")})
+ }).withFailureHandler(e=>{btn.disabled=false;btn.textContent="Kirim Foto";err("Gagal mengirim: "+e.message+" — foto belum terkirim, silakan coba lagi.")})
  .uploadPhoto({tanggal:tgl,kelas:kelas,nama:nama,dataUrl:photoData});
 }
 function guruLogin(){
