@@ -298,7 +298,7 @@ function photoFingerprint(src){return new Promise(resolve=>{const img=new Image(
  const bits=[hash(left,top,right,bot),
    hash(left+cw*0.1,top+ch*0.1,right-cw*0.1,bot-ch*0.1),
    hash(left+cw*0.2,top+ch*0.05,right-cw*0.2,bot-ch*0.05)];
- resolve({bits:bits,ratio:cw/ch});
+ resolve({bits:bits,ratio:cw/ch,quality:(cw*ch)/(SW*SH)});
 }catch(e){resolve(null);}};img.onerror=()=>resolve(null);img.src=src;});}
 async function dedupePhotos(all){
  const kept=[];
@@ -314,6 +314,7 @@ async function dedupePhotos(all){
    }
   }
   if(dup){
+   if(fp&&dup.fp&&fp.quality>dup.fp.quality+0.05){dup.src=o.src;dup.fp=fp;}
    if(!dup.names.includes(o.x.nama))dup.names.push(o.x.nama);
    if(!dup.kelasList.includes(o.x.kelas))dup.kelasList.push(o.x.kelas);
   }else{
