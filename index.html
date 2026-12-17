@@ -48,10 +48,16 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <label>FOTO DOKUMENTASI</label>
 <div class="drop" id="drop">📷<br>Ambil foto langsung atau pilih dari galeri</div>
 <div style="display:flex;gap:10px;margin-top:10px">
-<button type="button" class="primary" style="margin-top:0" onclick="document.getElementById('fKamera').click()">📸 Ambil Foto</button>
+<button type="button" class="primary" style="margin-top:0" onclick="startKamera()">📸 Ambil Foto</button>
 <button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="document.getElementById('fFoto').click()">🖼️ Dari Galeri</button>
 </div>
 <input type="file" id="fKamera" accept="image/*" capture="environment" class="hidden">
+<div id="kameraBox" class="hidden" style="margin-top:12px;text-align:center">
+<video id="kameraVideo" autoplay playsinline style="width:100%;max-height:420px;border-radius:12px;background:#000"></video>
+<div style="display:flex;gap:10px;margin-top:10px">
+<button type="button" class="primary" style="margin-top:0" onclick="jepretFoto()">📸 Jepret</button>
+<button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="stopKamera()">Batal</button>
+</div></div>
 <input type="file" id="fFoto" accept="image/*" class="hidden">
 <button class="primary" onclick="savePhoto()">Simpan Foto</button>
 <div class="msg" id="msgOrtu"></div>
@@ -157,6 +163,31 @@ function showTab(t){
 function showSub(s){
  ["Galeri","Rekap","Foto","Siswa"].forEach(x=>{$("sub"+x).classList.toggle("active",s===x.toLowerCase());$("view"+x).classList.toggle("hidden",s!==x.toLowerCase());});
  if(s==="galeri")renderGallery();else if(s==="rekap")renderRekap();else if(s==="foto")renderDailyPhotos();else renderSiswa();
+}
+
+let kameraStream=null;
+async function startKamera(){
+ try{
+  kameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+  $("kameraVideo").srcObject=kameraStream;
+  $("kameraBox").classList.remove("hidden");
+ }catch(e){
+  document.getElementById('fKamera').click();
+ }
+}
+function stopKamera(){
+ if(kameraStream){kameraStream.getTracks().forEach(t=>t.stop());kameraStream=null;}
+ $("kameraBox").classList.add("hidden");
+}
+function jepretFoto(){
+ const v=$("kameraVideo");if(!v.videoWidth)return;
+ const max=900;let w=v.videoWidth,h=v.videoHeight;
+ if(w>max||h>max){const sc=max/Math.max(w,h);w=Math.round(w*sc);h=Math.round(h*sc);}
+ const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+ cv.getContext("2d").drawImage(v,0,0,w,h);
+ photoData=cv.toDataURL("image/jpeg",0.72);
+ $("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi">`;
+ stopKamera();
 }
 function handleFoto(e){
  const f=e.target.files[0];if(!f)return;
