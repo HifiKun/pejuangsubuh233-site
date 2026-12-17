@@ -42,6 +42,12 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 .popup-card h2{margin:0 0 8px;font-size:24px;color:#14532d}
 .popup-card p{margin:0 0 20px;color:#374151;font-size:16px;line-height:1.55}
 .primary:disabled{opacity:.55;cursor:wait}
+.status-isi{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:15px;line-height:1.55;display:none}
+.status-isi.cek{display:block;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.status-isi.sudah{display:block;background:#dcfce7;color:#14532d;border:2px solid #22c55e;font-weight:700}
+.status-isi.belum{display:block;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.status-isi .besar{font-size:18px;font-weight:900}
+#btnGantiFoto{width:100%;margin-top:10px;padding:11px;border:1px solid #d1d5db;border-radius:12px;background:#fff;font-weight:800;cursor:pointer;color:#374151}
 @media print{body{background:#fff}.tabs,.toolbar,.subtabs,.note,header p{display:none}header h1{color:#111827}.card{box-shadow:none}}
 </style></head><body><div class="wrap" style="position:relative;z-index:1">
 <header><div style="font-size:44px;line-height:1">🕌</div><h1>🌙 Galeri Pejuang Subuh</h1><p>UPT SDN 233 Ussu</p><p style="font-weight:700;color:#fde68a">Bangun Pagi, Shalat Subuh, Raih Keberkahan dan Prestasi</p>
@@ -50,9 +56,10 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 
 <section id="panelOrtu" class="card">
 <h2 style="margin-top:0">Upload Dokumentasi Subuh</h2>
-<label>TANGGAL</label><input type="date" id="fTanggal">
-<label>KELAS</label><select id="fKelas" onchange="fillNames('fKelas','fNama')"></select>
-<label>NAMA ANAK</label><select id="fNama"></select>
+<label>TANGGAL</label><input type="date" id="fTanggal" onchange="cekStatusIsi()">
+<label>KELAS</label><select id="fKelas" onchange="fillNames('fKelas','fNama');cekStatusIsi()"></select>
+<label>NAMA ANAK</label><select id="fNama" onchange="cekStatusIsi()"></select>
+<div class="status-isi" id="statusIsi"></div>
 <label>FOTO DOKUMENTASI</label>
 <div class="drop" id="drop">📷<br>Ambil foto langsung atau pilih dari galeri</div>
 <div style="display:flex;gap:10px;margin-top:10px">
@@ -68,6 +75,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 </div></div>
 <input type="file" id="fFoto" accept="image/*" class="hidden">
 <button class="primary" id="btnSimpan" onclick="savePhoto()">Simpan Foto</button>
+<button type="button" id="btnGantiFoto" class="hidden" onclick="aktifGantiFoto()">Foto salah? Saya mau ganti foto</button>
 <div class="msg" id="msgOrtu"></div>
 </section>
 
@@ -164,7 +172,7 @@ function makeRunner(){
    if(r._ok)r._ok(v);
   }).catch(e=>{if(r._err)r._err(e);else if(action!=="getNames")alert(e.message);});
  };
- ["getNames","getGallery","getPhoto","getPhotos","getRekap","getDailyPhotos","addStudent","removeStudent"].forEach(a=>{
+ ["getNames","getGallery","getPhoto","getPhotos","getRekap","getDailyPhotos","addStudent","removeStudent","checkUpload"].forEach(a=>{
   r[a]=(...args)=>call(a,args);
  });
  r.uploadPhoto=p=>call("uploadPhoto",null,apiUpload(p));
@@ -288,11 +296,57 @@ function handleFoto(e){
 }
 $("fFoto").addEventListener("change",handleFoto);
 $("fKamera").addEventListener("change",handleFoto);
+
+// --- Status sudah mengisi: cegah ragu & dobel kirim ---
+let SUDAH_ISI=false,GANTI_FOTO=false,STATUS_SEQ=0;
+const STATUS_CACHE={};
+function kunciStatus(){return $("fTanggal").value+"|"+$("fKelas").value+"|"+$("fNama").value}
+function labelTanggal(tgl){return tgl===today()?"hari ini":"tanggal "+tgl}
+function tampilStatus(sudah,waktu){
+ SUDAH_ISI=!!sudah;GANTI_FOTO=false;
+ const box=$("statusIsi"),btn=$("btnSimpan"),ganti=$("btnGantiFoto"),tgl=$("fTanggal").value,nama=$("fNama").value;
+ if(!nama){box.className="status-isi";box.innerHTML="";ganti.classList.add("hidden");btn.disabled=false;btn.textContent="Simpan Foto";return}
+ if(sudah){
+  box.className="status-isi sudah";
+  box.innerHTML="<span class='besar'>✅ SUDAH MENGISI "+labelTanggal(tgl).toUpperCase()+"</span><br><b>"+nama+"</b> sudah terkirim"+(waktu?" jam <b>"+waktu+" WITA</b>":"")+". Foto sudah tersimpan, <b>tidak perlu kirim lagi</b>. 🌙";
+  btn.disabled=true;btn.textContent="✅ Sudah Terkirim "+(tgl===today()?"Hari Ini":tgl);
+  ganti.classList.remove("hidden");
+ }else{
+  box.className="status-isi belum";
+  box.innerHTML="ℹ️ <b>"+nama+"</b> belum mengisi "+labelTanggal(tgl)+". Silakan ambil/pilih foto lalu tekan Simpan Foto.";
+  btn.disabled=false;btn.textContent="Simpan Foto";
+  ganti.classList.add("hidden");
+ }
+}
+function cekStatusIsi(){
+ const nama=$("fNama").value,box=$("statusIsi");
+ if(!nama){tampilStatus(false,"");box.className="status-isi";box.innerHTML="";return}
+ const key=kunciStatus(),seq=++STATUS_SEQ;
+ if(STATUS_CACHE[key]){tampilStatus(STATUS_CACHE[key].sudah,STATUS_CACHE[key].waktu);return}
+ box.className="status-isi cek";box.textContent="⏳ Memeriksa status absen "+nama+"...";
+ google.script.run.withSuccessHandler(r=>{
+  if(seq!==STATUS_SEQ||key!==kunciStatus())return;
+  const sudah=!!r,waktu=(r&&r.waktu)||"";
+  STATUS_CACHE[key]={sudah:sudah,waktu:waktu};
+  tampilStatus(sudah,waktu);
+ }).withFailureHandler(()=>{
+  if(seq!==STATUS_SEQ)return;
+  box.className="status-isi";box.innerHTML=""; // gagal periksa tidak memblokir upload
+ }).checkUpload($("fTanggal").value,$("fKelas").value,nama);
+}
+function aktifGantiFoto(){
+ GANTI_FOTO=true;
+ const btn=$("btnSimpan");btn.disabled=false;btn.textContent="Ganti Foto";
+ $("btnGantiFoto").classList.add("hidden");
+ const box=$("statusIsi");
+ box.innerHTML+=" <br>⚠️ Mode ganti foto: foto baru akan <b>mengganti</b> foto yang sudah terkirim.";
+}
 function savePhoto(){
  const tgl=$("fTanggal").value,kelas=$("fKelas").value,nama=$("fNama").value,msg=$("msgOrtu"),btn=$("btnSimpan");
  const err=t=>{msg.className="msg err";msg.textContent=t};
  if(!tgl)return err("Tanggal belum dipilih.");
  if(!nama)return err("Nama anak belum dipilih.");
+ if(SUDAH_ISI&&!GANTI_FOTO){tampilPopupSukses(nama,tgl);return err("Sudah mengisi "+labelTanggal(tgl)+", tidak perlu kirim lagi.");}
  if(!photoData)return err("Foto belum dipilih.");
  btn.disabled=true;btn.textContent="⏳ Mengirim foto...";
  msg.className="msg ok";msg.textContent="Mengirim foto "+nama+"... jangan tutup halaman ini ya.";
@@ -300,6 +354,8 @@ function savePhoto(){
    btn.disabled=false;btn.textContent="Simpan Foto";
    msg.className="msg ok";msg.textContent="✅ Foto "+nama+" tanggal "+tgl+" berhasil terkirim. Terima kasih sudah mengisi absen hari ini.";
    photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="📷<br>Ambil foto langsung atau pilih dari galeri";
+   STATUS_CACHE[tgl+"|"+kelas+"|"+nama]={sudah:true,waktu:jamWita().slice(0,5)};
+   tampilStatus(true,jamWita().slice(0,5));
    tampilPopupSukses(nama,tgl);
  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent="Simpan Foto";err("Gagal menyimpan: "+e.message+" — foto belum terkirim, silakan coba lagi.")})
  .uploadPhoto({tanggal:tgl,kelas:kelas,nama:nama,dataUrl:photoData});
