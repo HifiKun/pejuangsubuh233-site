@@ -187,19 +187,23 @@ function syncDates(){const t=today();if(t===AUTO_TODAY)return false;["fTanggal",
 function loadPhotos(items,mode,done){
  const need=[];
  items.forEach(it=>{const k=mode+":"+it.fileId;if(PHOTO_CACHE[k])it.apply(PHOTO_CACHE[k]);else need.push(it)});
- let idx=0;
+ const chunks=[];for(let i=0;i<need.length;i+=12)chunks.push(need.slice(i,i+12));
+ let idx=0,aktif=0;
  const next=()=>{
-  if(idx>=need.length){if(done)done();return}
-  const chunk=need.slice(idx,idx+15);idx+=chunk.length;
+  if(idx>=chunks.length){if(!aktif&&done)done();return}
+  if(aktif>=3)return;
+  const chunk=chunks[idx++];aktif++;
+  const selesai=()=>{aktif--;next();};
   google.script.run.withSuccessHandler(list=>{
    const map={};(list||[]).forEach(x=>{if(x&&x.src)map[x.fileId]=x.src});
    chunk.forEach(it=>{const src=map[it.fileId];if(src){PHOTO_CACHE[mode+":"+it.fileId]=src;it.apply(src)}});
-   next();
+   selesai();next();
   }).withFailureHandler(()=>{
-   let j=0;const one=()=>{if(j>=chunk.length){next();return}const it=chunk[j++];
+   let j=0;const one=()=>{if(j>=chunk.length){selesai();next();return}const it=chunk[j++];
     google.script.run.withSuccessHandler(src=>{if(src){PHOTO_CACHE[mode+":"+it.fileId]=src;it.apply(src)}one()}).withFailureHandler(()=>one()).getPhoto(GURU_PIN,it.fileId)};
    one();
   }).getPhotos(GURU_PIN,chunk.map(x=>x.fileId),mode);
+  next();
  };
  next();
 }
