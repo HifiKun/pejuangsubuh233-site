@@ -344,11 +344,11 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
 
  c.strokeStyle="#fbbf24";c.lineWidth=10;c.strokeRect(18,18,W-36,H-36);
  c.textAlign="center";
- c.save();c.transform(1,0,-0.12,1,25,0);c.fillStyle="#d9f99d";c.font="italic 900 58px Arial";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=6;c.shadowOffsetY=4;c.fillText("DOKUMENTASI KEGIATAN",W/2,195,W-170);c.restore();
- c.save();c.transform(1,0,-0.12,1,35,0);c.fillStyle="#ffffff";c.font="italic 900 112px Arial";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=8;c.shadowOffsetY=5;c.fillText("PEJUANG SUBUH",W/2,305,W-170);c.restore();
+ c.save();c.transform(1,0,-0.12,1,25,0);c.fillStyle="#d9f99d";c.font="italic 800 58px 'Segoe UI',Arial,sans-serif";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=3;c.shadowOffsetY=2;c.fillText("DOKUMENTASI KEGIATAN",W/2,195,W-170);c.restore();
+ c.save();c.transform(1,0,-0.12,1,35,0);c.fillStyle="#ffffff";c.font="italic 800 112px 'Segoe UI',Arial,sans-serif";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=4;c.shadowOffsetY=3;c.fillText("PEJUANG SUBUH",W/2,305,W-170);c.restore();
  c.fillStyle="#d9f99d";c.beginPath();c.moveTo(150,340);c.lineTo(580,340);c.lineTo(550,398);c.lineTo(120,398);c.closePath();c.fill();
- c.fillStyle="#14532d";c.font="900 34px Arial";c.fillText("UPT SDN 233 USSU",350,381);
- c.fillStyle="#ffffff";const dateLabel=tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:"");let dateSize=36;c.font="800 "+dateSize+"px Arial";while(c.measureText(dateLabel).width>425&&dateSize>20){dateSize-=2;c.font="800 "+dateSize+"px Arial";}c.textAlign="left";c.fillText(dateLabel,600,381);c.textAlign="center";
+ c.fillStyle="#14532d";c.font="800 34px 'Segoe UI',Arial,sans-serif";c.fillText("UPT SDN 233 USSU",350,381);
+ c.fillStyle="#ffffff";const dateLabel=tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:"");let dateSize=36;c.font="700 "+dateSize+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(dateLabel).width>425&&dateSize>20){dateSize-=2;c.font="700 "+dateSize+"px 'Segoe UI',Arial,sans-serif";}c.textAlign="left";c.fillText(dateLabel,600,381);c.textAlign="center";
 
 
  const logo=new Image();logo.crossOrigin="anonymous";
@@ -367,7 +367,7 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
    c.restore();
    c.strokeStyle="#ffffff";c.lineWidth=7;c.beginPath();c.roundRect(x,y,cellW,cellH,24);c.stroke();
    if(++loaded===ready.length){
-    c.fillStyle="#fde68a";c.font="italic 800 40px Arial";c.shadowColor="rgba(0,0,0,.6)";c.shadowBlur=8;
+    c.fillStyle="#fde68a";c.font="italic 700 40px 'Segoe UI',Arial,sans-serif";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=4;
     c.fillText("“Generasi Berakhlak dan Juara”",W/2,H-70);
     const a=document.createElement("a");
     a.download="kolase-pejuang-subuh-"+tgl+(sheetTotal>1?"-lembar-"+sheetNo:"")+".png";
