@@ -46,7 +46,12 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <label>KELAS</label><select id="fKelas" onchange="fillNames('fKelas','fNama')"></select>
 <label>NAMA ANAK</label><select id="fNama"></select>
 <label>FOTO DOKUMENTASI</label>
-<div class="drop" id="drop" onclick="document.getElementById('fFoto').click()">📷<br>Ketuk untuk memilih atau ambil foto</div>
+<div class="drop" id="drop">📷<br>Ambil foto langsung atau pilih dari galeri</div>
+<div style="display:flex;gap:10px;margin-top:10px">
+<button type="button" class="primary" style="margin-top:0" onclick="document.getElementById('fKamera').click()">📸 Ambil Foto</button>
+<button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="document.getElementById('fFoto').click()">🖼️ Dari Galeri</button>
+</div>
+<input type="file" id="fKamera" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="fFoto" accept="image/*" class="hidden">
 <button class="primary" onclick="savePhoto()">Simpan Foto</button>
 <div class="msg" id="msgOrtu"></div>
@@ -153,7 +158,7 @@ function showSub(s){
  ["Galeri","Rekap","Foto","Siswa"].forEach(x=>{$("sub"+x).classList.toggle("active",s===x.toLowerCase());$("view"+x).classList.toggle("hidden",s!==x.toLowerCase());});
  if(s==="galeri")renderGallery();else if(s==="rekap")renderRekap();else if(s==="foto")renderDailyPhotos();else renderSiswa();
 }
-$("fFoto").addEventListener("change",e=>{
+function handleFoto(e){
  const f=e.target.files[0];if(!f)return;
  const img=new Image();const url=URL.createObjectURL(f);
  img.onload=()=>{
@@ -166,7 +171,9 @@ $("fFoto").addEventListener("change",e=>{
   URL.revokeObjectURL(url);
  };
  img.src=url;
-});
+}
+$("fFoto").addEventListener("change",handleFoto);
+$("fKamera").addEventListener("change",handleFoto);
 function savePhoto(){
  const tgl=$("fTanggal").value,kelas=$("fKelas").value,nama=$("fNama").value,msg=$("msgOrtu");
  const err=t=>{msg.className="msg err";msg.textContent=t};
@@ -176,7 +183,7 @@ function savePhoto(){
  msg.className="msg ok";msg.textContent="Mengirim foto...";
  google.script.run.withSuccessHandler(r=>{
    msg.className="msg ok";msg.textContent=`Foto ${nama} tanggal ${tgl} berhasil disimpan. Terima kasih.`;
-   photoData="";$("fFoto").value="";$("drop").innerHTML="📷<br>Ketuk untuk memilih atau ambil foto";
+   photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="📷<br>Ambil foto langsung atau pilih dari galeri";
  }).withFailureHandler(e=>err("Gagal menyimpan: "+e.message))
  .uploadPhoto({tanggal:tgl,kelas:kelas,nama:nama,dataUrl:photoData});
 }
