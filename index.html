@@ -277,7 +277,29 @@ function renderDailyPhotos(){
  .getDailyPhotos(GURU_PIN,tgl,kelas);
 }
 
-function photoFingerprint(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");cv.width=17;cv.height=16;const c=cv.getContext("2d");c.drawImage(img,0,0,17,16);const d=c.getImageData(0,0,17,16).data;const gray=[];for(let i=0;i<d.length;i+=4)gray.push(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);let bits="";for(let y=0;y<16;y++)for(let x=0;x<16;x++)bits+=gray[y*17+x]>gray[y*17+x+1]?"1":"0";resolve({bits:bits,ratio:img.width/img.height});}catch(e){resolve(null);}};img.onerror=()=>resolve(null);img.src=src;});}
+function photoFingerprint(src){return new Promise(resolve=>{const img=new Image();img.onload=()=>{try{
+ const SW=128,SH=Math.max(16,Math.round(128*img.height/img.width));
+ const cv=document.createElement("canvas");cv.width=SW;cv.height=SH;const c=cv.getContext("2d");c.drawImage(img,0,0,SW,SH);
+ const d=c.getImageData(0,0,SW,SH).data;const gray=[];
+ for(let i=0;i<d.length;i+=4)gray.push(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]);
+ const rowBar=y=>{let s=0,mn=255,mx=0;for(let x=0;x<SW;x++){const v=gray[y*SW+x];s+=v;mn=Math.min(mn,v);mx=Math.max(mx,v);}const m=s/SW;return (m<18||m>242)&&(mx-mn)<60;};
+ const colBar=x=>{let s=0,mn=255,mx=0;for(let y=0;y<SH;y++){const v=gray[y*SW+x];s+=v;mn=Math.min(mn,v);mx=Math.max(mx,v);}const m=s/SH;return (m<18||m>242)&&(mx-mn)<60;};
+ let top=0,bot=SH-1,left=0,right=SW-1;
+ while(top<SH*0.4&&rowBar(top))top++;
+ while(bot>SH*0.6&&rowBar(bot))bot--;
+ while(left<SW*0.4&&colBar(left))left++;
+ while(right>SW*0.6&&colBar(right))right--;
+ const hash=(x0,y0,x1,y1)=>{const w=x1-x0+1,h=y1-y0+1;let bits="";
+  for(let gy=0;gy<16;gy++)for(let gx=0;gx<16;gx++){
+   const sample=(fx,fy)=>gray[Math.min(SH-1,Math.floor(y0+fy*h))*SW+Math.min(SW-1,Math.floor(x0+fx*w))];
+   bits+=sample(gx/17,gy/16)>sample((gx+1)/17,gy/16)?"1":"0";}
+  return bits;};
+ const cw=right-left+1,ch=bot-top+1;
+ const bits=[hash(left,top,right,bot),
+   hash(left+cw*0.1,top+ch*0.1,right-cw*0.1,bot-ch*0.1),
+   hash(left+cw*0.2,top+ch*0.05,right-cw*0.2,bot-ch*0.05)];
+ resolve({bits:bits,ratio:cw/ch});
+}catch(e){resolve(null);}};img.onerror=()=>resolve(null);img.src=src;});}
 async function dedupePhotos(all){
  const kept=[];
  for(const o of all){
@@ -285,9 +307,10 @@ async function dedupePhotos(all){
   let dup=null;
   for(const k of kept){
    if(k.src===o.src){dup=k;break;}
-   if(fp&&k.fp&&Math.abs(fp.ratio-k.fp.ratio)<0.25){
-    let diff=0;for(let i=0;i<fp.bits.length;i++)if(fp.bits[i]!==k.fp.bits[i])diff++;
-    if(diff<=30){dup=k;break;}
+   if(fp&&k.fp){
+    let best=999;
+    for(const a of fp.bits)for(const b of k.fp.bits){let diff=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])diff++;best=Math.min(best,diff);}
+    if(best<=36){dup=k;break;}
    }
   }
   if(dup){
@@ -324,7 +347,7 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
  c.save();c.transform(1,0,-0.12,1,35,0);c.fillStyle="#ffffff";c.font="italic 900 112px Arial";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=8;c.shadowOffsetY=5;c.fillText("PEJUANG SUBUH",W/2,305,W-170);c.restore();
  c.fillStyle="#d9f99d";c.beginPath();c.moveTo(150,340);c.lineTo(580,340);c.lineTo(550,398);c.lineTo(120,398);c.closePath();c.fill();
  c.fillStyle="#14532d";c.font="900 34px Arial";c.fillText("UPT SDN 233 USSU",335,380);
- c.fillStyle="#ffffff";c.font="800 36px Arial";c.fillText(tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:""),790,380);
+ c.fillStyle="#ffffff";const dateLabel=tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:"");let dateSize=36;c.font="800 "+dateSize+"px Arial";while(c.measureText(dateLabel).width>450&&dateSize>20){dateSize-=2;c.font="800 "+dateSize+"px Arial";}c.textAlign="right";c.fillText(dateLabel,W-55,380);c.textAlign="center";
 
 
  const logo=new Image();logo.crossOrigin="anonymous";
