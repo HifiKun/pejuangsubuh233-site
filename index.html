@@ -275,8 +275,8 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
 
  c.strokeStyle="#fbbf24";c.lineWidth=10;c.strokeRect(18,18,W-36,H-36);
  c.textAlign="center";
- c.save();c.transform(1,0,-0.12,1,60,0);c.fillStyle="#d9f99d";c.font="italic 900 58px Arial";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=6;c.shadowOffsetY=4;c.fillText("DOKUMENTASI KEGIATAN",W/2,195);c.restore();
- c.save();c.transform(1,0,-0.12,1,90,0);c.fillStyle="#ffffff";c.font="italic 900 112px Arial";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=8;c.shadowOffsetY=5;c.fillText("PEJUANG SUBUH",W/2,305);c.restore();
+ c.save();c.transform(1,0,-0.12,1,60,0);c.fillStyle="#d9f99d";c.font="italic 900 58px Arial";c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=6;c.shadowOffsetY=4;c.fillText("DOKUMENTASI KEGIATAN",W/2,195,W-90);c.restore();
+ c.save();c.transform(1,0,-0.12,1,90,0);c.fillStyle="#ffffff";c.font="italic 900 112px Arial";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=8;c.shadowOffsetY=5;c.fillText("PEJUANG SUBUH",W/2,305,W-90);c.restore();
  c.fillStyle="#d9f99d";c.beginPath();c.moveTo(150,340);c.lineTo(580,340);c.lineTo(550,398);c.lineTo(120,398);c.closePath();c.fill();
  c.fillStyle="#14532d";c.font="900 34px Arial";c.fillText("UPT SDN 233 USSU",335,380);
  c.fillStyle="#ffffff";c.font="800 36px Arial";c.fillText(tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:""),790,380);
