@@ -34,6 +34,14 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 .subtabs button{padding:9px 16px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-weight:800;cursor:pointer}
 .subtabs button.active{background:#101b3c;color:#fbbf24;border-color:#101b3c}
 .note{color:#dbeafe;text-align:center;font-size:13px;opacity:.85;margin-top:16px}
+.popup{position:fixed;inset:0;background:rgba(16,27,60,.74);display:none;align-items:center;justify-content:center;z-index:99;padding:20px}
+.popup.show{display:flex}
+.popup-card{background:#fff;border-radius:26px;padding:36px 26px 28px;text-align:center;max-width:430px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:popIn .28s ease}
+@keyframes popIn{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+.popup-check{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:58px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.popup-card h2{margin:0 0 8px;font-size:24px;color:#14532d}
+.popup-card p{margin:0 0 20px;color:#374151;font-size:16px;line-height:1.55}
+.primary:disabled{opacity:.55;cursor:wait}
 @media print{body{background:#fff}.tabs,.toolbar,.subtabs,.note,header p{display:none}header h1{color:#111827}.card{box-shadow:none}}
 </style></head><body><div class="wrap" style="position:relative;z-index:1">
 <header><div style="font-size:44px;line-height:1">🕌</div><h1>🌙 Galeri Pejuang Subuh</h1><p>UPT SDN 233 Ussu</p><p style="font-weight:700;color:#fde68a">Bangun Pagi, Shalat Subuh, Raih Keberkahan dan Prestasi</p>
@@ -59,7 +67,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <button type="button" class="primary" style="margin-top:0;background:#e5e7eb" onclick="stopKamera()">Batal</button>
 </div></div>
 <input type="file" id="fFoto" accept="image/*" class="hidden">
-<button class="primary" onclick="savePhoto()">Simpan Foto</button>
+<button class="primary" id="btnSimpan" onclick="savePhoto()">Simpan Foto</button>
 <div class="msg" id="msgOrtu"></div>
 </section>
 
@@ -71,7 +79,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <div class="msg" id="msgGuru"></div>
 </div>
 <div id="guruMain" class="hidden">
-<div class="subtabs"><button id="subGaleri" class="active" onclick="showSub('galeri')">Galeri</button><button id="subRekap" onclick="showSub('rekap')">Rekap Bulanan</button><button id="subFoto" onclick="showSub('foto')">Rekap Foto Harian</button><button id="subSiswa" onclick="showSub('siswa')">Kelola Siswa</button></div>
+<div class="subtabs"><button id="subGaleri" class="active" onclick="showSub('galeri')">Galeri</button><button id="subRekap" onclick="showSub('rekap')">Rekap Bulanan</button><button id="subFoto" onclick="showSub('foto')">Rekap Foto Harian</button><button id="subSiswa" onclick="showSub('siswa')">Kelola Siswa</button><button onclick="guruLogout()" style="margin-left:auto;background:#fee2e2;color:#991b1b;border-color:#fecaca">Keluar</button></div>
 <div id="viewGaleri">
 <div class="toolbar"><div><label style="margin-top:0">TANGGAL</label><input type="date" id="gTanggal" onchange="renderGallery()"></div>
 <div><label style="margin-top:0">KELAS</label><select id="gKelas" onchange="renderGallery()"></select></div></div>
@@ -100,6 +108,13 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 </div>
 </div>
 </section>
+<div class="popup" id="popupSukses" role="dialog" aria-modal="true">
+<div class="popup-card">
+<div class="popup-check">✓</div>
+<h2>Foto Terkirim! 🎉</h2>
+<p id="popupSuksesText">Terima kasih sudah mengisi absen hari ini.</p>
+<button class="primary" style="margin-top:0;background:#15803d;color:#fff" onclick="tutupPopupSukses()">Alhamdulillah, Siap!</button>
+</div></div>
 <p class="note">Orang tua hanya meng-upload foto. Galeri dan rekap hanya dapat dibuka guru.</p>
 </div>
 
@@ -109,14 +124,18 @@ const API_URL="/api";
 async function apiCall(action,args){
  let lastErr=null;
  for(let attempt=0;attempt<3;attempt++){
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
   try{
-   const res=await fetch(API_URL+"?api="+encodeURIComponent(action)+"&args="+encodeURIComponent(JSON.stringify(args||[])),{cache:"no-store"});
+   const res=await fetch(API_URL+"?api="+encodeURIComponent(action)+"&args="+encodeURIComponent(JSON.stringify(args||[])),{cache:"no-store",signal:ctl.signal});
    const text=await res.text();
    const m=text.match(/^[A-Za-z0-9_]+\((.*)\);?$/s);
    const data=JSON.parse(m?m[1]:text);
-   if(data&&data.__error)throw new Error(data.__error);
+   if(data&&data.__error){const err=new Error(data.__error);err.server=true;throw err;}
    return data;
-  }catch(e){lastErr=e;await new Promise(r=>setTimeout(r,1200));}
+  }catch(e){
+   if(e&&e.server)throw e; // error dari server tidak diulang, langsung tampil
+   lastErr=e;await new Promise(r=>setTimeout(r,700));
+  }finally{clearTimeout(timer);}
  }
  throw new Error("Tidak bisa terhubung ke server, coba lagi.");
 }
@@ -128,8 +147,8 @@ async function apiUpload(p){
   if(data&&data.__error)throw new Error(data.__error);
   if(data&&data.ok)return data;
  }catch(e){if(e.message&&e.message!=="Unexpected end of JSON input"&&!text.startsWith("<"))throw e;}
- for(let i=0;i<10;i++){
-  await new Promise(r=>setTimeout(r,2000));
+ for(const jeda of [800,1500,2500,4000,5000,5000,5000,5000]){
+  await new Promise(r=>setTimeout(r,jeda));
   try{const ok=await apiCall("checkUpload",[p.tanggal,p.kelas,p.nama]);if(ok)return{ok:true};}catch(e){}
  }
  throw new Error("Foto belum terkonfirmasi tersimpan, periksa koneksi lalu coba lagi.");
@@ -145,7 +164,7 @@ function makeRunner(){
    if(r._ok)r._ok(v);
   }).catch(e=>{if(r._err)r._err(e);else if(action!=="getNames")alert(e.message);});
  };
- ["getNames","getGallery","getPhoto","getRekap","getDailyPhotos","addStudent","removeStudent"].forEach(a=>{
+ ["getNames","getGallery","getPhoto","getPhotos","getRekap","getDailyPhotos","addStudent","removeStudent"].forEach(a=>{
   r[a]=(...args)=>call(a,args);
  });
  r.uploadPhoto=p=>call("uploadPhoto",null,apiUpload(p));
@@ -160,7 +179,59 @@ const CLASSES = ["1","2.A","2.B","3","4","5","6"];
 let GURU_PIN = "";
 let photoData = "";
 const $ = id => document.getElementById(id);
-function today(){const d=new Date();return d.toISOString().slice(0,10)}
+function today(){try{const m={};new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).forEach(p=>m[p.type]=p.value);return m.year+"-"+m.month+"-"+m.day}catch(e){const d=new Date();const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}}
+let AUTO_TODAY=today(),CURRENT_SUB="galeri",GURU_LOGGED=false;
+const PHOTO_CACHE={},LIST_SIG={};
+function jamWita(){try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date()).replace(/\./g,":")}catch(e){return ""}}
+function syncDates(){const t=today();if(t===AUTO_TODAY)return false;["fTanggal","gTanggal","dTanggal"].forEach(id=>{if($(id).value===AUTO_TODAY||!$(id).value)$(id).value=t});if($("rBulan").value===AUTO_TODAY.slice(0,7)||!$("rBulan").value)$("rBulan").value=t.slice(0,7);AUTO_TODAY=t;LIST_SIG.galeri="";LIST_SIG.foto="";return true}
+function loadPhotos(items,mode,done){
+ const need=[];
+ items.forEach(it=>{const k=mode+":"+it.fileId;if(PHOTO_CACHE[k])it.apply(PHOTO_CACHE[k]);else need.push(it)});
+ let idx=0;
+ const next=()=>{
+  if(idx>=need.length){if(done)done();return}
+  const chunk=need.slice(idx,idx+15);idx+=chunk.length;
+  google.script.run.withSuccessHandler(list=>{
+   const map={};(list||[]).forEach(x=>{if(x&&x.src)map[x.fileId]=x.src});
+   chunk.forEach(it=>{const src=map[it.fileId];if(src){PHOTO_CACHE[mode+":"+it.fileId]=src;it.apply(src)}});
+   next();
+  }).withFailureHandler(()=>{
+   let j=0;const one=()=>{if(j>=chunk.length){next();return}const it=chunk[j++];
+    google.script.run.withSuccessHandler(src=>{if(src){PHOTO_CACHE[mode+":"+it.fileId]=src;it.apply(src)}one()}).withFailureHandler(()=>one()).getPhoto(GURU_PIN,it.fileId)};
+   one();
+  }).getPhotos(GURU_PIN,chunk.map(x=>x.fileId),mode);
+ };
+ next();
+}
+function bunyiSukses(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const ctx=bunyiSukses.ctx||(bunyiSukses.ctx=new AC());
+  if(ctx.state==="suspended")ctx.resume();
+  [659.25,783.99,1046.5].forEach((f,i)=>{
+   const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*0.16;
+   o.type="sine";o.frequency.value=f;
+   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.45);
+  });
+ }catch(e){}
+ try{if(navigator.vibrate)navigator.vibrate([120,60,180]);}catch(e){}
+}
+function tampilPopupSukses(nama,tgl){
+ $("popupSuksesText").innerHTML="Terima kasih sudah mengisi absen hari ini.<br><b>"+nama+"</b> · "+tgl+"<br>Foto sudah tersimpan, tidak perlu kirim lagi. 🌙";
+ $("popupSukses").classList.add("show");
+ bunyiSukses();
+}
+function tutupPopupSukses(){$("popupSukses").classList.remove("show")}
+function kompresFoto(cv){
+ let data=cv.toDataURL("image/jpeg",0.7);
+ if(data.length<=190000)return data;
+ data=cv.toDataURL("image/jpeg",0.58);
+ if(data.length<=190000)return data;
+ const c2=document.createElement("canvas");c2.width=Math.round(cv.width*0.8);c2.height=Math.round(cv.height*0.8);
+ c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
+ return c2.toDataURL("image/jpeg",0.58);
+}
 function fillClasses(id){$(id).innerHTML=CLASSES.map(c=>`<option value="${c}">Kelas ${c}</option>`).join("")}
 function fillNames(kId,nId){const k=$(kId).value;$(nId).innerHTML='<option value="">— Pilih nama anak —</option>'+NAMES[k].map(n=>`<option>${n}</option>`).join("")}
 function showTab(t){
@@ -168,6 +239,7 @@ function showTab(t){
  $("panelOrtu").classList.toggle("hidden",t!=="ortu");$("panelGuru").classList.toggle("hidden",t!=="guru");
 }
 function showSub(s){
+ CURRENT_SUB=s;
  ["Galeri","Rekap","Foto","Siswa"].forEach(x=>{$("sub"+x).classList.toggle("active",s===x.toLowerCase());$("view"+x).classList.toggle("hidden",s!==x.toLowerCase());});
  if(s==="galeri")renderGallery();else if(s==="rekap")renderRekap();else if(s==="foto")renderDailyPhotos();else renderSiswa();
 }
@@ -188,11 +260,11 @@ function stopKamera(){
 }
 function jepretFoto(){
  const v=$("kameraVideo");if(!v.videoWidth)return;
- const max=900;let w=v.videoWidth,h=v.videoHeight;
+ const max=800;let w=v.videoWidth,h=v.videoHeight;
  if(w>max||h>max){const sc=max/Math.max(w,h);w=Math.round(w*sc);h=Math.round(h*sc);}
  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
  cv.getContext("2d").drawImage(v,0,0,w,h);
- photoData=cv.toDataURL("image/jpeg",0.72);
+ photoData=kompresFoto(cv);
  $("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi">`;
  stopKamera();
 }
@@ -200,11 +272,11 @@ function handleFoto(e){
  const f=e.target.files[0];if(!f)return;
  const img=new Image();const url=URL.createObjectURL(f);
  img.onload=()=>{
-  const max=900;let w=img.width,h=img.height;
+  const max=800;let w=img.width,h=img.height;
   if(w>max||h>max){const s=max/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s)}
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;
   cv.getContext("2d").drawImage(img,0,0,w,h);
-  photoData=cv.toDataURL("image/jpeg",0.72);
+  photoData=kompresFoto(cv);
   $("drop").innerHTML=`<img src="${photoData}" alt="Foto dokumentasi">`;
   URL.revokeObjectURL(url);
  };
@@ -213,34 +285,52 @@ function handleFoto(e){
 $("fFoto").addEventListener("change",handleFoto);
 $("fKamera").addEventListener("change",handleFoto);
 function savePhoto(){
- const tgl=$("fTanggal").value,kelas=$("fKelas").value,nama=$("fNama").value,msg=$("msgOrtu");
+ const tgl=$("fTanggal").value,kelas=$("fKelas").value,nama=$("fNama").value,msg=$("msgOrtu"),btn=$("btnSimpan");
  const err=t=>{msg.className="msg err";msg.textContent=t};
  if(!tgl)return err("Tanggal belum dipilih.");
  if(!nama)return err("Nama anak belum dipilih.");
  if(!photoData)return err("Foto belum dipilih.");
- msg.className="msg ok";msg.textContent="Mengirim foto...";
+ btn.disabled=true;btn.textContent="⏳ Mengirim foto...";
+ msg.className="msg ok";msg.textContent="Mengirim foto "+nama+"... jangan tutup halaman ini ya.";
  google.script.run.withSuccessHandler(r=>{
-   msg.className="msg ok";msg.textContent=`Foto ${nama} tanggal ${tgl} berhasil disimpan. Terima kasih.`;
+   btn.disabled=false;btn.textContent="Simpan Foto";
+   msg.className="msg ok";msg.textContent="✅ Foto "+nama+" tanggal "+tgl+" berhasil terkirim. Terima kasih sudah mengisi absen hari ini.";
    photoData="";$("fFoto").value="";$("fKamera").value="";$("drop").innerHTML="📷<br>Ambil foto langsung atau pilih dari galeri";
- }).withFailureHandler(e=>err("Gagal menyimpan: "+e.message))
+   tampilPopupSukses(nama,tgl);
+ }).withFailureHandler(e=>{btn.disabled=false;btn.textContent="Simpan Foto";err("Gagal menyimpan: "+e.message+" — foto belum terkirim, silakan coba lagi.")})
  .uploadPhoto({tanggal:tgl,kelas:kelas,nama:nama,dataUrl:photoData});
 }
 function guruLogin(){
- GURU_PIN=$("gPin").value;
- google.script.run.withSuccessHandler(()=>{
-   $("guruLogin").classList.add("hidden");$("guruMain").classList.remove("hidden");renderGallery();
- }).withFailureHandler(e=>{const m=$("msgGuru");m.className="msg err";m.textContent=e.message;})
- .getGallery(GURU_PIN,today(),CLASSES[0]);
+ GURU_PIN=$("gPin").value.trim();
+ const m=$("msgGuru");m.className="msg ok";m.textContent="Memeriksa PIN...";
+ google.script.run.withSuccessHandler(list=>{
+   try{localStorage.setItem("ps_guru_pin",GURU_PIN);}catch(e){}
+   GURU_LOGGED=true;
+   $("guruLogin").classList.add("hidden");$("guruMain").classList.remove("hidden");
+   tampilGallery(list,$("gTanggal").value,$("gKelas").value);
+ }).withFailureHandler(e=>{try{localStorage.removeItem("ps_guru_pin");}catch(x){}m.className="msg err";m.textContent=e.message;})
+ .getGallery(GURU_PIN,$("gTanggal").value||today(),$("gKelas").value||CLASSES[0]);
+}
+function guruLogout(){
+ try{localStorage.removeItem("ps_guru_pin");}catch(e){}
+ GURU_PIN="";GURU_LOGGED=false;$("gPin").value="";
+ $("guruMain").classList.add("hidden");$("guruLogin").classList.remove("hidden");
+ const m=$("msgGuru");m.className="msg ok";m.textContent="Sudah keluar. Masukkan PIN untuk masuk lagi.";
+}
+function tampilGallery(list,tgl,kelas){
+ const done=list.filter(x=>x.fileId).length;
+ $("galleryInfo").textContent="Kelas "+kelas+" · "+tgl+" · "+done+" dari "+list.length+" anak sudah upload · diperbarui "+jamWita()+" WITA";
+ const sig=tgl+"|"+kelas+"|"+list.map(x=>x.fileId).join(",");
+ if(LIST_SIG.galeri===sig)return;
+ LIST_SIG.galeri=sig;
+ $("gallery").innerHTML=list.map((x,i)=>`<div class="tile">${x.fileId?`<img id="ph-${i}" alt="${x.nama}">`:`<div class="ph">📷</div>`}<div class="nm">${i+1}. ${x.nama}</div><div class="st">${x.fileId?"✅ Sudah upload"+(x.waktu?" · "+x.waktu+" WITA":""):"Belum upload"}</div></div>`).join("");
+ loadPhotos(list.map((x,i)=>({fileId:x.fileId,apply:src=>{const el=$("ph-"+i);if(el)el.src=src}})).filter(x=>x.fileId),"thumb");
 }
 function renderGallery(){
  const tgl=$("gTanggal").value,kelas=$("gKelas").value;
- $("galleryInfo").textContent="Memuat galeri...";
- google.script.run.withSuccessHandler(list=>{
-  const done=list.filter(x=>x.fileId).length;
-  $("galleryInfo").textContent=`Kelas ${kelas} · ${tgl} · ${done} dari ${list.length} anak sudah upload`;
-  $("gallery").innerHTML=list.map((x,i)=>`<div class="tile">${x.fileId?`<img id="ph-${i}" alt="${x.nama}">`:`<div class="ph">📷</div>`}<div class="nm">${i+1}. ${x.nama}</div><div class="st">${x.fileId?"Sudah upload":"Belum upload"}</div></div>`).join("");
-  list.forEach((x,i)=>{if(x.fileId)google.script.run.withSuccessHandler(src=>{const el=$("ph-"+i);if(el)el.src=src;}).getPhoto(GURU_PIN,x.fileId);});
- }).withFailureHandler(e=>{$("galleryInfo").textContent="Gagal memuat: "+e.message;})
+ if(!LIST_SIG.galeri)$("galleryInfo").textContent="Memuat galeri...";
+ google.script.run.withSuccessHandler(list=>tampilGallery(list,tgl,kelas))
+ .withFailureHandler(e=>{$("galleryInfo").textContent="Gagal memuat: "+e.message;})
  .getGallery(GURU_PIN,tgl,kelas);
 }
 function renderRekap(){
@@ -262,17 +352,20 @@ function renderRekap(){
 }
 function renderDailyPhotos(){
  const tgl=$("dTanggal").value,kelas=$("dKelas").value;
- $("dailyInfo").textContent="Memuat foto laporan...";$("dailyPhotos").innerHTML="";
+ if(!LIST_SIG.foto){$("dailyInfo").textContent="Memuat foto laporan...";$("dailyPhotos").innerHTML="";}
  google.script.run.withSuccessHandler(list=>{
-  $("dailyInfo").textContent=`Rekap Foto Pejuang Subuh · ${tgl} · ${kelas==="SEMUA"?"Semua Kelas":"Kelas "+kelas} · ${list.length} foto terkumpul`;
-  if(!list.length){$("dailyPhotos").innerHTML="<p>Belum ada foto yang terkumpul pada tanggal ini.</p>";return;}
+  $("dailyInfo").textContent="Rekap Foto Pejuang Subuh · "+tgl+" · "+(kelas==="SEMUA"?"Semua Kelas":"Kelas "+kelas)+" · "+list.length+" foto terkumpul · diperbarui "+jamWita()+" WITA";
+  const sig=tgl+"|"+kelas+"|"+list.map(x=>x.fileId).join(",");
+  if(LIST_SIG.foto===sig)return;
+  LIST_SIG.foto=sig;
+  if(!list.length){window.DAILY_LIST=[];window.DAILY_SRC={};$("dailyPhotos").innerHTML="<p>Belum ada foto yang terkumpul pada tanggal ini.</p>";return;}
   window.DAILY_LIST=list;window.DAILY_SRC={};let html="",last="";
   list.forEach((x,i)=>{
    if(x.kelas!==last){if(last)html+="</div>";html+=`<h3 style="margin:18px 0 10px">Kelas ${x.kelas}</h3><div class="grid">`;last=x.kelas;}
-   html+=`<div class="tile"><img id="dp-${i}" alt="${x.nama}"><div class="nm">${x.nama}</div><div class="st">Kelas ${x.kelas} · ${tgl}</div></div>`;
+   html+=`<div class="tile"><img id="dp-${i}" alt="${x.nama}"><div class="nm">${x.nama}</div><div class="st">Kelas ${x.kelas} · ${tgl}${x.waktu?" · "+x.waktu+" WITA":""}</div></div>`;
   });
   html+="</div>";$("dailyPhotos").innerHTML=html;
-  list.forEach((x,i)=>{google.script.run.withSuccessHandler(src=>{window.DAILY_SRC[i]=src;const el=$("dp-"+i);if(el)el.src=src;}).getPhoto(GURU_PIN,x.fileId);});
+  loadPhotos(list.map((x,i)=>({fileId:x.fileId,apply:src=>{window.DAILY_SRC[i]=src;const el=$("dp-"+i);if(el)el.src=src}})),"thumb");
  }).withFailureHandler(e=>{$("dailyInfo").textContent="Gagal memuat: "+e.message;})
  .getDailyPhotos(GURU_PIN,tgl,kelas);
 }
@@ -326,7 +419,17 @@ async function dedupePhotos(all){
  });
  return kept;
 }
-async function makeCollage(){const raw=(window.DAILY_LIST||[]).map((x,i)=>({x:x,src:(window.DAILY_SRC||{})[i]})).filter(o=>o.src);if(!raw.length){alert("Belum ada foto yang terkumpul pada tanggal ini.");return;}const all=await dedupePhotos(raw);const bg=new Image();bg.crossOrigin="anonymous";bg.onload=()=>{window.BG_IMG=bg;for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};bg.onerror=()=>{for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};bg.src="https://raw.githubusercontent.com/HifiKun/pejuangsubuh233-site/main/latar-masjid.png";}
+async function makeCollage(){
+ const raw=(window.DAILY_LIST||[]).map((x,i)=>({x:x,src:(window.DAILY_SRC||{})[i]})).filter(o=>o.src);
+ if(!raw.length){alert("Belum ada foto yang terkumpul pada tanggal ini.");return;}
+ const all=await dedupePhotos(raw);
+ // Ambil versi penuh hanya untuk foto yang lolos saring, supaya kolase tetap tajam.
+ await new Promise(res=>loadPhotos(all.map(o=>({fileId:o.x.fileId,apply:src=>{o.src=src}})),"full",res));
+ const bg=new Image();bg.crossOrigin="anonymous";
+ const jalan=()=>{for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};
+ bg.onload=()=>{window.BG_IMG=bg;jalan();};bg.onerror=jalan;
+ bg.src="https://raw.githubusercontent.com/HifiKun/pejuangsubuh233-site/main/latar-masjid.png";
+}
 function makeCollageSheet(ready,sheetNo,sheetTotal){
  const tgl=$("dTanggal").value;
  const d=new Date(tgl+"T00:00:00");
@@ -382,8 +485,25 @@ function refreshNames(n){NAMES=n;fillNames("fKelas","fNama");renderSiswa();}
 function addSiswa(){const nama=$("sNama").value.trim();if(!nama){alert("Isi nama siswa dulu.");return;}google.script.run.withSuccessHandler(n=>{$("sNama").value="";refreshNames(n);}).withFailureHandler(e=>alert(e.message)).addStudent(GURU_PIN,$("sKelas").value,nama);}
 function removeSiswa(nama){if(!confirm("Hapus "+nama+" dari Kelas "+$("sKelas").value+"? Foto lama tetap tersimpan."))return;google.script.run.withSuccessHandler(refreshNames).withFailureHandler(e=>alert(e.message)).removeStudent(GURU_PIN,$("sKelas").value,nama);}
 fillClasses("fKelas");fillClasses("gKelas");fillClasses("rKelas");fillClasses("sKelas");
-google.script.run.withSuccessHandler(n=>{NAMES=n;fillNames("fKelas","fNama");}).getNames();
+function loadNames(){google.script.run.withSuccessHandler(n=>{const pilih=$("fNama").value;NAMES=n;fillNames("fKelas","fNama");if(pilih)$("fNama").value=pilih;const m=$("msgOrtu");if(m&&m.dataset.namesErr){m.className="msg";m.textContent="";delete m.dataset.namesErr;}}).withFailureHandler(()=>{if(NAMES[$("fKelas").value].length)return;const m=$("msgOrtu");if(m){m.className="msg err";m.dataset.namesErr="1";m.innerHTML='Daftar nama belum bisa dimuat. Periksa koneksi internet, lalu <button type="button" onclick="loadNames()" style="background:#991b1b;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">Coba Lagi</button>';}}).getNames();}
+if(NAMES["1"].length)setTimeout(loadNames,2500);else loadNames();
 $("dKelas").innerHTML='<option value="SEMUA">Semua Kelas</option>'+CLASSES.map(c=>`<option value="${c}">Kelas ${c}</option>`).join("");
 fillNames("fKelas","fNama");
-$("fTanggal").value=today();$("gTanggal").value=today();$("dTanggal").value=today();$("rBulan").value=today().slice(0,7);
+$("fTanggal").value=today();$("gTanggal").value=today();$("dTanggal").value=today();$("rBulan").value=today().slice(0,7);AUTO_TODAY=today();
+// Guru tetap masuk setelah refresh: PIN tersimpan di perangkat ini, tombol Keluar untuk menghapusnya.
+try{const _pin=localStorage.getItem("ps_guru_pin");if(_pin){$("gPin").value=_pin;guruLogin();}}catch(e){}
+// Tanggal pindah sendiri tengah malam WITA + foto baru masuk tanpa refresh manual.
+setInterval(()=>{
+ const gantiHari=syncDates();
+ if(GURU_LOGGED&&!document.hidden){
+  if(CURRENT_SUB==="galeri")renderGallery();
+  else if(CURRENT_SUB==="foto")renderDailyPhotos();
+  else if(gantiHari&&CURRENT_SUB==="rekap")renderRekap();
+ }
+},30000);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)return;
+ syncDates();
+ if(GURU_LOGGED){if(CURRENT_SUB==="galeri")renderGallery();else if(CURRENT_SUB==="foto")renderDailyPhotos();}
+});
 </script></body></html>
