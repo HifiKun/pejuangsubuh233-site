@@ -492,10 +492,14 @@ async function makeCollage(){
  const all=await dedupePhotos(raw);
  // Ambil versi penuh hanya untuk foto yang lolos saring, supaya kolase tetap tajam.
  await new Promise(res=>loadPhotos(all.map(o=>({fileId:o.x.fileId,apply:src=>{o.src=src}})),"full",res));
- const bg=new Image();bg.crossOrigin="anonymous";
- const jalan=()=>{for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};
+ const bg=new Image();
+ const logo=new Image();
+ let sisa=2;
+ const jalan=()=>{if(--sisa>0)return;for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};
  bg.onload=()=>{window.BG_IMG=bg;jalan();};bg.onerror=jalan;
- bg.src="https://raw.githubusercontent.com/HifiKun/pejuangsubuh233-site/main/latar-masjid.png";
+ logo.onload=()=>{window.LOGO_IMG=logo;jalan();};logo.onerror=jalan;
+ bg.src="latar-masjid.png";
+ logo.src="logo-strip.png";
 }
 function makeCollageSheet(ready,sheetNo,sheetTotal){
  const tgl=$("dTanggal").value;
@@ -521,9 +525,7 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
  c.fillStyle="#ffffff";const dateLabel=tglText+(sheetTotal>1?" · LEMBAR "+sheetNo+"/"+sheetTotal:"");let dateSize=36;c.font="700 "+dateSize+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(dateLabel).width>425&&dateSize>20){dateSize-=2;c.font="700 "+dateSize+"px 'Segoe UI',Arial,sans-serif";}c.textAlign="left";c.fillText(dateLabel,600,381);c.textAlign="center";
 
 
- const logo=new Image();logo.crossOrigin="anonymous";
- logo.onload=()=>{c.drawImage(logo,W/2-290,30,580,76);};
- logo.src="https://raw.githubusercontent.com/HifiKun/pejuangsubuh233-site/main/logo-strip.png";
+ if(window.LOGO_IMG)c.drawImage(window.LOGO_IMG,W/2-290,30,580,76);
  let loaded=0;
  ready.forEach((o,i)=>{
   const img=new Image();
