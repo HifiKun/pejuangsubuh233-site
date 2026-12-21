@@ -65,7 +65,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 <label>TANGGAL</label><input type="date" id="fTanggal" onchange="cekStatusIsi()">
 <label>KELAS</label><select id="fKelas" onchange="fillNames('fKelas','fNama');cekStatusIsi()"></select>
 <label>NAMA ANAK</label><select id="fNama" onchange="cekStatusIsi()"></select>
-<label>LOKASI</label><select id="fLokasi"><option>Rumah</option><option>Masjid Babul Jannah</option><option>Masjid Nurul Iman Ussu</option><option>Masjid Al Ikhlas Green Residence Ussu</option><option>Masjid Nurul Rahma</option><option>Diluar Daerah</option></select>
+<label>LOKASI</label><select id="fLokasi"><option value="" disabled selected>Pilih nama lokasi</option><option>Rumah</option><option>Masjid Babul Jannah</option><option>Masjid Nurul Iman Ussu</option><option>Masjid Al Ikhlas Green Residence Ussu</option><option>Masjid Nurul Rahma</option><option>Diluar Daerah</option></select>
 <div class="status-isi" id="statusIsi"></div>
 <label>FOTO DOKUMENTASI</label>
 <p class="hint-foto">👇 Tekan salah satu tombol besar ini:</p>
@@ -354,6 +354,7 @@ function savePhoto(){
  const err=t=>{msg.className="msg err";msg.textContent=t};
  if(!tgl)return err("Tanggal belum dipilih.");
  if(!nama)return err("Nama anak belum dipilih.");
+ if(!$("fLokasi").value)return err("Lokasi belum dipilih.");
  if(SUDAH_ISI&&!GANTI_FOTO){tampilPopupSukses(nama,tgl);return err("Sudah mengisi "+labelTanggal(tgl)+", tidak perlu kirim lagi.");}
  if(!photoData)return err("Foto belum dipilih.");
  btn.disabled=true;btn.textContent="⏳ Mengirim foto...";
