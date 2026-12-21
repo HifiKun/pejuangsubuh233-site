@@ -494,12 +494,18 @@ async function makeCollage(){
  await new Promise(res=>loadPhotos(all.map(o=>({fileId:o.x.fileId,apply:src=>{o.src=src}})),"full",res));
  const bg=new Image();
  const logo=new Image();
- let sisa=2;
+ const kepsek=new Image();
+ const pendamping=new Image();
+ let sisa=4;
  const jalan=()=>{if(--sisa>0)return;for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};
  bg.onload=()=>{window.BG_IMG=bg;jalan();};bg.onerror=jalan;
  logo.onload=()=>{window.LOGO_IMG=logo;jalan();};logo.onerror=jalan;
  bg.src="latar-masjid.png";
  logo.src="logo-strip.png";
+ kepsek.onload=()=>{window.KEPSEK_IMG=kepsek;jalan();};kepsek.onerror=jalan;
+ pendamping.onload=()=>{window.PENDAMPING_IMG=pendamping;jalan();};pendamping.onerror=jalan;
+ kepsek.src="foto-kepsek.png";
+ pendamping.src="foto-pendamping.png";
 }
 function makeCollageSheet(ready,sheetNo,sheetTotal){
  const tgl=$("dTanggal").value;
@@ -509,7 +515,7 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
  const W=1080,cols=ready.length<=2?1:ready.length<=6?2:3;
  const rows=Math.ceil(ready.length/cols);
  const cellW=(W-120-(cols-1)*24)/cols;let cellH=cellW*0.72;
- cellH=ready.length<=2?cellW*0.78:ready.length<=4?cellW*0.85:cellW*0.72;const H=520+rows*(cellH+28)+170;
+ cellH=ready.length<=2?cellW*0.78:ready.length<=4?cellW*0.85:cellW*0.72;const H=520+270+rows*(cellH+28)+170;
  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const c=cv.getContext("2d");
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#14532d");g.addColorStop(.55,"#1e7a4f");g.addColorStop(1,"#0b3d24");
@@ -526,12 +532,28 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
 
 
  if(window.LOGO_IMG)c.drawImage(window.LOGO_IMG,W/2-290,30,580,76);
+ // Foto Kepala Sekolah (kiri) dan Guru Pendamping (kanan), di bawah tanggal, di atas foto anak.
+ const guruCard=(img,x,peran,nama1,nama2)=>{
+  c.save();
+  c.fillStyle="rgba(255,255,255,0.94)";c.beginPath();c.roundRect(x,420,450,250,24);c.fill();
+  c.strokeStyle="#fbbf24";c.lineWidth=5;c.beginPath();c.roundRect(x,420,450,250,24);c.stroke();
+  if(img){const s=Math.min(180/img.width,220/img.height);c.save();c.beginPath();c.roundRect(x+15,435,180,220,16);c.clip();c.drawImage(img,x+15+(180-img.width*s)/2,435+(220-img.height*s)/2,img.width*s,img.height*s);c.restore();}
+  c.textAlign="left";
+  c.fillStyle="#b45309";c.font="800 23px 'Segoe UI',Arial,sans-serif";c.fillText(peran,x+215,492,220);
+  c.fillStyle="#14532d";let ns=34;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(nama1).width>220&&ns>20){ns-=2;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";}
+  c.fillText(nama1,x+215,540);
+  if(nama2)c.fillText(nama2,x+215,585);
+  c.restore();c.textAlign="center";
+ };
+ guruCard(window.KEPSEK_IMG,60,"KEPALA SEKOLAH","PATMAWATI,","S.Hi., M.Si.");
+ guruCard(window.PENDAMPING_IMG,570,"GURU PENDAMPING","Dra.","NURMAIDAH");
+
  let loaded=0;
  ready.forEach((o,i)=>{
   const img=new Image();
   img.onload=()=>{
    const col=i%cols,row=Math.floor(i/cols);
-   const x=60+col*(cellW+24),y=440+row*(cellH+28);
+   const x=60+col*(cellW+24),y=710+row*(cellH+28);
    c.save();
    c.beginPath();c.roundRect(x,y,cellW,cellH,24);c.clip();
    const s=Math.min(cellW/img.width,cellH/img.height);
