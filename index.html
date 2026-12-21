@@ -538,8 +538,8 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
   if(img){const s=Math.min(240/img.width,190/img.height);c.save();c.beginPath();c.roundRect(x+105,432,240,190,16);c.clip();c.drawImage(img,x+105+(240-img.width*s)/2,432+(190-img.height*s)/2,img.width*s,img.height*s);c.restore();}
   c.textAlign="center";
   c.fillStyle="#ffffff";c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;let ns=34;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(nama).width>410&&ns>20){ns-=2;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";}
-  c.fillText(nama,x+225,612);
-  c.fillStyle="#fde68a";c.font="800 23px 'Segoe UI',Arial,sans-serif";c.fillText(peran,x+225,648,410);
+  c.fillText(nama,x+225,630);
+  c.fillStyle="#fde68a";c.font="800 23px 'Segoe UI',Arial,sans-serif";c.fillText(peran,x+225,666,410);
   c.restore();c.textAlign="center";
  };
  guruCard(window.KEPSEK_IMG,10,"KEPALA SEKOLAH","PATMAWATI, S.HI.,M.Si.");
