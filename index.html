@@ -593,6 +593,23 @@ function renderSiswa(){const k=$("sKelas").value;$("siswaInfo").textContent="Kel
 function refreshNames(n){NAMES=n;fillNames("fKelas","fNama");renderSiswa();}
 function addSiswa(){const nama=$("sNama").value.trim();if(!nama){alert("Isi nama siswa dulu.");return;}google.script.run.withSuccessHandler(n=>{$("sNama").value="";refreshNames(n);}).withFailureHandler(e=>alert(e.message)).addStudent(GURU_PIN,$("sKelas").value,nama);}
 function removeSiswa(nama){if(!confirm("Hapus "+nama+" dari Kelas "+$("sKelas").value+"? Foto lama tetap tersimpan."))return;google.script.run.withSuccessHandler(refreshNames).withFailureHandler(e=>alert(e.message)).removeStudent(GURU_PIN,$("sKelas").value,nama);}
+
+// Suara "Bismillahirrahmanirrahim" saat web dibuka. Browser memblokir suara
+// otomatis sebelum ada sentuhan, jadi dimainkan pada sentuhan/klik pertama.
+let BISMILLAH_SUDAH=false;
+function ucapBismillah(){
+ if(BISMILLAH_SUDAH||!("speechSynthesis" in window))return;
+ BISMILLAH_SUDAH=true;
+ try{
+  const u=new SpeechSynthesisUtterance("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
+  u.lang="ar-SA";u.rate=0.82;u.pitch=1;
+  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.indexOf("ar")===0);
+  if(v)u.voice=v;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+ }catch(e){}
+}
+window.addEventListener("pointerdown",ucapBismillah,{once:true});
+window.addEventListener("keydown",ucapBismillah,{once:true});
 fillClasses("fKelas");fillClasses("gKelas");fillClasses("rKelas");fillClasses("sKelas");
 function loadNames(){google.script.run.withSuccessHandler(n=>{const pilih=$("fNama").value;NAMES=n;fillNames("fKelas","fNama");if(pilih)$("fNama").value=pilih;const m=$("msgOrtu");if(m&&m.dataset.namesErr){m.className="msg";m.textContent="";delete m.dataset.namesErr;}}).withFailureHandler(()=>{if(NAMES[$("fKelas").value].length)return;const m=$("msgOrtu");if(m){m.className="msg err";m.dataset.namesErr="1";m.innerHTML='Daftar nama belum bisa dimuat. Periksa koneksi internet, lalu <button type="button" onclick="loadNames()" style="background:#991b1b;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">Coba Lagi</button>';}}).getNames();}
 if(NAMES["1"].length)setTimeout(loadNames,2500);else loadNames();
