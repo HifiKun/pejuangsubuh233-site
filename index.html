@@ -535,13 +535,11 @@ function makeCollageSheet(ready,sheetNo,sheetTotal){
  // Foto Kepala Sekolah (kiri) dan Guru Pendamping (kanan), di bawah tanggal, di atas foto anak.
  const guruCard=(img,x,peran,nama)=>{
   c.save();
-  c.fillStyle="rgba(255,255,255,0.94)";c.beginPath();c.roundRect(x,420,450,300,24);c.fill();
-  c.strokeStyle="#fbbf24";c.lineWidth=5;c.beginPath();c.roundRect(x,420,450,300,24);c.stroke();
   if(img){const s=Math.min(240/img.width,190/img.height);c.save();c.beginPath();c.roundRect(x+105,432,240,190,16);c.clip();c.drawImage(img,x+105+(240-img.width*s)/2,432+(190-img.height*s)/2,img.width*s,img.height*s);c.restore();}
   c.textAlign="center";
-  c.fillStyle="#14532d";let ns=34;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(nama).width>410&&ns>20){ns-=2;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";}
+  c.fillStyle="#ffffff";c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;let ns=34;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";while(c.measureText(nama).width>410&&ns>20){ns-=2;c.font="800 "+ns+"px 'Segoe UI',Arial,sans-serif";}
   c.fillText(nama,x+225,668);
-  c.fillStyle="#b45309";c.font="800 23px 'Segoe UI',Arial,sans-serif";c.fillText(peran,x+225,702,410);
+  c.fillStyle="#fde68a";c.font="800 23px 'Segoe UI',Arial,sans-serif";c.fillText(peran,x+225,702,410);
   c.restore();c.textAlign="center";
  };
  guruCard(window.KEPSEK_IMG,60,"KEPALA SEKOLAH","PATMAWATI, S.Hi., M.Si.");
