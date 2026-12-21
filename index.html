@@ -500,7 +500,7 @@ async function makeCollage(){
  const jalan=()=>{if(--sisa>0)return;for(let s=0;s<all.length;s+=6){makeCollageSheet(all.slice(s,s+6),Math.floor(s/6)+1,Math.ceil(all.length/6));}};
  bg.onload=()=>{window.BG_IMG=bg;jalan();};bg.onerror=jalan;
  logo.onload=()=>{window.LOGO_IMG=logo;jalan();};logo.onerror=jalan;
- bg.src="latar-masjid.png";
+ bg.src="latar-masjid.jpg";
  logo.src="logo-strip.png";
  kepsek.onload=()=>{window.KEPSEK_IMG=kepsek;jalan();};kepsek.onerror=jalan;
  pendamping.onload=()=>{window.PENDAMPING_IMG=pendamping;jalan();};pendamping.onerror=jalan;
