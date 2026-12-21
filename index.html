@@ -57,7 +57,7 @@ th{color:#6b7280;font-size:12px;letter-spacing:.5px}
 @media print{body{background:#fff}.tabs,.toolbar,.subtabs,.note,header p{display:none}header h1{color:#111827}.card{box-shadow:none}}
 </style></head><body><div class="wrap" style="position:relative;z-index:1">
 <header><div style="font-size:44px;line-height:1">🕌</div><h1>🌙 Galeri Pejuang Subuh</h1><p>UPT SDN 233 Ussu</p><p style="font-weight:700;color:#fde68a">Bangun Pagi, Shalat Subuh, Raih Keberkahan dan Prestasi</p>
-<div style="max-width:640px;margin:16px auto 0;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);border-radius:14px;padding:13px 16px;color:#fff;font-size:14px;line-height:1.55"><b style="color:#fbbf24">Keutamaan Shalat Subuh</b><br>“Dua rakaat fajar lebih baik daripada dunia dan seisinya.” (HR. Muslim)</div></header>
+<div style="max-width:640px;margin:16px auto 0;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.45);border-radius:14px;padding:13px 16px;color:#fff;font-size:14px;line-height:1.55"><b style="color:#fbbf24">Keutamaan Shalat Subuh</b><br>“Dua rakaat fajar lebih baik daripada dunia dan seisinya.” (HR. Muslim)</div><p style="font-size:10px;color:rgba(255,255,255,.55);margin-top:8px">Suara basmala: باسم, <a href="https://commons.wikimedia.org/wiki/File:Basmala-ar.wav" target="_blank" rel="noopener" style="color:inherit">Wikimedia Commons</a> (CC BY)</p></header>
 <div class="tabs"><button id="tabOrtu" class="active" onclick="showTab('ortu')">Orang Tua</button><button id="tabGuru" onclick="showTab('guru')">Guru</button></div>
 
 <section id="panelOrtu" class="card">
@@ -598,15 +598,9 @@ function removeSiswa(nama){if(!confirm("Hapus "+nama+" dari Kelas "+$("sKelas").
 // otomatis sebelum ada sentuhan, jadi dimainkan pada sentuhan/klik pertama.
 let BISMILLAH_SUDAH=false;
 function ucapBismillah(){
- if(BISMILLAH_SUDAH||!("speechSynthesis" in window))return;
+ if(BISMILLAH_SUDAH)return;
  BISMILLAH_SUDAH=true;
- try{
-  const u=new SpeechSynthesisUtterance("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
-  u.lang="ar-SA";u.rate=0.82;u.pitch=1;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.indexOf("ar")===0);
-  if(v)u.voice=v;
-  speechSynthesis.cancel();speechSynthesis.speak(u);
- }catch(e){}
+ try{const a=new Audio("bismillah.ogg");a.volume=0.9;a.play().catch(()=>{});}catch(e){}
 }
 window.addEventListener("pointerdown",ucapBismillah,{once:true});
 window.addEventListener("keydown",ucapBismillah,{once:true});
